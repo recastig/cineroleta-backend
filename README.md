@@ -1,52 +1,55 @@
-# Cineroleta — Backend
+# Cineroleta — Backend 🎬
 
-API REST desenvolvida para o **Cineroleta**, uma aplicação de descoberta e recomendação de filmes que combina pesquisa na TMDB com uma roleta de sorteio.
+**API REST do Cineroleta**, aplicação full-stack de descoberta de filmes que combina busca na [TMDB](https://www.themoviedb.org/), uma roleta interativa e uma coleção pessoal de favoritos.
 
-O backend é responsável pelo gerenciamento de usuários, autenticação e armazenamento de filmes favoritos, utilizando Node.js, Express e MongoDB.
+Desenvolvida com **Node.js, Express e MongoDB**, a API gerencia contas, autenticação JWT e persistência dos filmes salvos. O frontend em React consome esses serviços por meio de rotas protegidas.
 
-## Tecnologias utilizadas
+**[Acessar o Cineroleta](https://cineroleta-xi.vercel.app)** · **[Repositório do frontend](https://github.com/recastig/cineroleta-frontend)** · **[Health check da API](https://cineroleta-api.onrender.com/api/health)**
 
-- Node.js
-- Express.js
-- MongoDB Atlas
-- Mongoose
-- JSON Web Token (JWT)
-- bcryptjs
-- express-validator
-- Helmet
-- express-rate-limit
-- Morgan
-- dotenv
-- Nodemon
-- ESLint (Airbnb Base)
+> **Status:** projeto full-stack concluído e aprovado. Backend hospedado no Render e banco de dados no MongoDB Atlas.
+
+## Visão geral da arquitetura
+
+```text
+Frontend (React + Vite / Vercel)
+  ├── TMDB API → busca e descoberta de filmes
+  └── API REST Cineroleta (Node.js + Express / Render)
+       └── MongoDB Atlas → usuários e favoritos
+```
+
+A aplicação mantém **frontend e backend em repositórios independentes**, com versionamento e implantação separados. O acesso do navegador à API é controlado por CORS.
 
 ## Funcionalidades
 
-- Cadastro de usuários com validação dos dados.
-- Armazenamento seguro de senhas utilizando hash.
-- Login com autenticação JWT.
-- Consulta aos dados do usuário autenticado.
-- Cadastro, listagem e exclusão de filmes favoritos.
-- Associação dos favoritos ao usuário responsável.
-- Prevenção de filmes duplicados por usuário.
-- Proteção de rotas privadas.
-- Controle de permissões para exclusão de favoritos.
-- Tratamento centralizado de erros HTTP.
-- Cabeçalhos de segurança com Helmet.
-- Limitação de requisições por endereço IP.
-- Registro de requisições e respostas de erro.
+- **Usuários:** cadastro com validação, senhas armazenadas em hash com bcryptjs e login com JWT.
+- **Sessões:** consulta ao perfil autenticado via token e proteção de rotas privadas.
+- **Favoritos:** salvar, listar e excluir filmes associados ao usuário autenticado.
+- **Integridade dos dados:** impedir que o mesmo usuário salve duas vezes um filme com o mesmo ID da TMDB.
+- **Autorização:** permitir a exclusão apenas dos favoritos pertencentes ao usuário.
+- **Validação e erros:** validar entradas e centralizar respostas de erro HTTP.
+- **Segurança:** Helmet, limitação de requisições, CORS configurado e segredos mantidos em variáveis de ambiente.
+- **Observabilidade:** logs de requisições e respostas com erro usando Morgan.
+
+## Tecnologias
+
+| Tecnologia | Aplicação |
+| --- | --- |
+| Node.js e Express | Servidor e endpoints REST |
+| MongoDB Atlas e Mongoose | Persistência e modelagem dos dados |
+| JWT e bcryptjs | Autenticação e proteção das senhas |
+| express-validator | Validação dos dados recebidos |
+| Helmet e express-rate-limit | Cabeçalhos de segurança e limitação de requisições |
+| cors | Permissão de acesso a partir das origens autorizadas |
+| Morgan | Registro de requisições e erros |
+| dotenv | Configuração por variáveis de ambiente |
+| Nodemon | Desenvolvimento local |
+| ESLint (Airbnb Base) | Padronização e análise estática |
 
 ## API publicada
 
-A API está hospedada no Render e disponível via HTTPS.
+**URL-base:** `https://cineroleta-api.onrender.com/api`
 
-**URL:** https://cineroleta-api.onrender.com
-
-**Health check:**
-
-```http
-GET https://cineroleta-api.onrender.com/api/health
-```
+**Health check:** [`GET /api/health`](https://cineroleta-api.onrender.com/api/health)
 
 Resposta esperada:
 
@@ -57,39 +60,37 @@ Resposta esperada:
 }
 ```
 
-> No plano gratuito do Render, a primeira requisição após um período de inatividade pode demorar devido à inicialização do serviço.
+> A rota `/` não faz parte da API e pode responder `404`. Use `/api/health` para verificar se o serviço está disponível. Em serviços que entram em inatividade, a primeira requisição pode demorar mais.
 
 ## Endpoints
 
-Todas as rotas da aplicação utilizam o prefixo `/api`.
+Todas as rotas utilizam o prefixo `/api`.
 
 ### Autenticação e usuários
 
-| Método | Endpoint | Descrição | Autenticação |
-|---|---|---|---|
-| POST | `/api/signup` | Cadastrar um usuário | Pública |
-| POST | `/api/signin` | Autenticar usuário e gerar JWT | Pública |
-| GET | `/api/users/me` | Consultar usuário autenticado | JWT |
+| Método | Endpoint | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `POST` | `/api/signup` | Criar conta | Público |
+| `POST` | `/api/signin` | Autenticar e receber JWT | Público |
+| `GET` | `/api/users/me` | Consultar usuário da sessão | JWT |
 
 ### Filmes favoritos
 
-| Método | Endpoint | Descrição | Autenticação |
-|---|---|---|---|
-| GET | `/api/movies` | Listar favoritos do usuário | JWT |
-| POST | `/api/movies` | Adicionar filme aos favoritos | JWT |
-| DELETE | `/api/movies/:movieId` | Excluir favorito pelo ID do MongoDB | JWT |
+| Método | Endpoint | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `GET` | `/api/movies` | Listar favoritos do usuário | JWT |
+| `POST` | `/api/movies` | Salvar filme nos favoritos | JWT |
+| `DELETE` | `/api/movies/:movieId` | Remover favorito pelo `_id` do MongoDB | JWT |
 
-As rotas protegidas exigem o cabeçalho:
+As rotas privadas exigem:
 
 ```http
 Authorization: Bearer TOKEN_JWT
 ```
 
-### Cadastro de usuário
+### Exemplos de requisição
 
-**POST `/api/signup`**
-
-Exemplo de requisição:
+**Cadastrar usuário — `POST /api/signup`**
 
 ```json
 {
@@ -99,7 +100,7 @@ Exemplo de requisição:
 }
 ```
 
-Resposta de sucesso — `201 Created`:
+Exemplo de resposta de sucesso (`201 Created`):
 
 ```json
 {
@@ -109,13 +110,9 @@ Resposta de sucesso — `201 Created`:
 }
 ```
 
-A senha é armazenada como hash no banco de dados e não é retornada pela API.
+A senha não é devolvida pela API.
 
-### Login
-
-**POST `/api/signin`**
-
-Exemplo de requisição:
+**Autenticar usuário — `POST /api/signin`**
 
 ```json
 {
@@ -124,7 +121,7 @@ Exemplo de requisição:
 }
 ```
 
-Resposta de sucesso — `200 OK`:
+Resposta de sucesso (`200 OK`):
 
 ```json
 {
@@ -132,39 +129,11 @@ Resposta de sucesso — `200 OK`:
 }
 ```
 
-O token JWT é utilizado para autenticar solicitações às rotas privadas.
+**Consultar perfil — `GET /api/users/me`**
 
-### Consultar usuário autenticado
+Com o cabeçalho `Authorization: Bearer TOKEN_JWT`, a API retorna os dados públicos do usuário autenticado.
 
-**GET `/api/users/me`**
-
-Cabeçalho obrigatório:
-
-```http
-Authorization: Bearer TOKEN_JWT
-```
-
-Resposta de sucesso — `200 OK`:
-
-```json
-{
-  "_id": "507f1f77bcf86cd799439011",
-  "name": "Usuário Exemplo",
-  "email": "usuario@example.com"
-}
-```
-
-### Adicionar filme favorito
-
-**POST `/api/movies`**
-
-Cabeçalho obrigatório:
-
-```http
-Authorization: Bearer TOKEN_JWT
-```
-
-Exemplo de requisição:
+**Adicionar favorito — `POST /api/movies`**
 
 ```json
 {
@@ -177,25 +146,17 @@ Exemplo de requisição:
 }
 ```
 
-O campo `owner` é associado automaticamente ao usuário autenticado.
+A API vincula o campo `owner` ao usuário autenticado. Usuários diferentes podem salvar o mesmo título, mas cada conta só pode salvá-lo uma vez.
 
-Cada usuário pode salvar um mesmo filme apenas uma vez, enquanto usuários diferentes podem favoritar o mesmo título.
+**Listar favoritos — `GET /api/movies`**
 
-### Listar filmes favoritos
+Retorna a lista de filmes salvos pela conta autenticada, do mais recente para o mais antigo.
 
-**GET `/api/movies`**
+**Excluir favorito — `DELETE /api/movies/:movieId`**
 
-Retorna os filmes salvos pelo usuário autenticado, ordenados do mais recente para o mais antigo.
+O parâmetro `movieId` é o **`_id` do documento no MongoDB**, não o ID da TMDB. A exclusão só é permitida ao proprietário do registro.
 
-### Excluir filme favorito
-
-**DELETE `/api/movies/:movieId`**
-
-O parâmetro `movieId` corresponde ao `_id` gerado pelo MongoDB, não ao identificador da TMDB.
-
-A exclusão é permitida somente ao proprietário do favorito.
-
-Resposta de sucesso:
+Exemplo de resposta:
 
 ```json
 {
@@ -203,46 +164,39 @@ Resposta de sucesso:
 }
 ```
 
-## Códigos de resposta HTTP
+## Respostas HTTP
 
-| Código | Significado |
-|---|---|
-| `200` | Requisição realizada com sucesso |
+| Status | Significado |
+| --- | --- |
+| `200` | Operação concluída |
 | `201` | Recurso criado |
-| `400` | Dados inválidos |
-| `401` | Autenticação ausente ou inválida |
-| `403` | Operação não permitida |
+| `400` | Dados ou identificador inválidos |
+| `401` | Credenciais ou autenticação ausentes/inválidas |
+| `403` | Operação não autorizada |
 | `404` | Recurso não encontrado |
-| `409` | Conflito ou recurso duplicado |
+| `409` | Conflito, como favorito duplicado |
 | `429` | Limite de requisições excedido |
 | `500` | Erro interno do servidor |
 
-Os erros são tratados por um middleware centralizado, com mensagens apropriadas e sem exposição de informações técnicas sensíveis.
+Os erros passam por um middleware centralizado para manter respostas consistentes e evitar a exposição de detalhes internos.
 
 ## Executar localmente
 
 ### Pré-requisitos
 
 - Node.js e npm instalados.
-- Acesso a um banco MongoDB.
-- Variáveis de ambiente configuradas.
+- Instância MongoDB acessível (local ou hospedada).
+- Variáveis de ambiente configuradas para a conexão e assinatura dos tokens.
 
 ### Instalação
-
-Clone o repositório:
 
 ```bash
 git clone https://github.com/recastig/cineroleta-backend.git
 cd cineroleta-backend
-```
-
-Instale as dependências:
-
-```bash
 npm ci
 ```
 
-Crie o arquivo `.env` na raiz do projeto:
+Crie um arquivo `.env` na raiz:
 
 ```dotenv
 PORT=3000
@@ -250,50 +204,33 @@ MONGODB_URI=sua_string_de_conexao_mongodb
 JWT_SECRET=sua_chave_secreta_jwt
 ```
 
-As credenciais reais não devem ser adicionadas ao controle de versão.
-
-Para gerar uma chave JWT aleatória, execute:
+Para gerar uma chave JWT aleatória:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-### Iniciar o servidor
+> Não publique o `.env` nem compartilhe a URI de conexão ou o `JWT_SECRET`. O projeto prevê valores de desenvolvimento para algumas configurações, mas **é necessário ter um MongoDB acessível** para executar as rotas que usam o banco.
 
-Modo de desenvolvimento, com reinicialização automática:
+### Comandos
 
-```bash
-npm run dev
-```
+| Comando | Ação |
+| --- | --- |
+| `npm run dev` | Inicia o servidor com Nodemon |
+| `npm start` | Inicia o servidor normalmente |
+| `npm run lint` | Executa o ESLint |
 
-Modo normal:
+O servidor local utiliza `http://localhost:3000` quando `PORT=3000`. Verifique a API em [`http://localhost:3000/api/health`](http://localhost:3000/api/health).
 
-```bash
-npm start
-```
+Para executar o frontend localmente, consulte o [README do frontend](https://github.com/recastig/cineroleta-frontend#readme) e configure a URL-base como `http://localhost:3000/api` no ambiente Vite.
 
-Por padrão, o servidor local estará disponível em:
-
-http://localhost:3000
-
-Para verificar seu funcionamento:
-
-http://localhost:3000/api/health
-
-### Verificar o código
-
-Execute o ESLint:
-
-```bash
-npm run lint
-```
-
-O projeto utiliza a configuração Airbnb Base.
-
-## Estrutura do projeto
+## Organização do código
 
 ```text
 backend/
+├── config/
+│   ├── index.js
+│   └── constants.js
 ├── controllers/
 │   ├── users.js
 │   └── movies.js
@@ -330,60 +267,68 @@ backend/
 └── README.md
 ```
 
-## Segurança
+- `controllers/` concentra as operações de usuários e favoritos.
+- `models/` define os documentos MongoDB por meio do Mongoose.
+- `routes/` organiza os endpoints e suas validações.
+- `middlewares/` agrupa autenticação, segurança, logs e tratamento de erros.
+- `config/` centraliza variáveis e constantes da aplicação.
+- `utils/errors/` contém as classes de erro HTTP utilizadas pela API.
 
-A API implementa medidas de segurança para proteger contas e dados dos usuários:
+## Segurança e confiabilidade
 
-- Hash de senhas com bcryptjs.
-- Autenticação por JWT.
-- Validação de dados com express-validator e Mongoose.
-- Middleware de autorização para rotas privadas.
-- Verificação de propriedade dos filmes favoritos.
-- Índice de unicidade para evitar favoritos duplicados.
-- Cabeçalhos HTTP de segurança com Helmet.
-- Rate limiting por endereço IP.
-- Tratamento centralizado de erros.
-- Variáveis de ambiente para informações sensíveis.
-- Exclusão de arquivos `.env` e logs do controle de versão.
+A aplicação implementa:
+
+- Hash de senhas com bcryptjs e autenticação JWT.
+- Validação de dados recebidos e autorização nas rotas privadas.
+- Verificação de propriedade antes de remover favoritos.
+- Índice de unicidade por usuário e ID TMDB para evitar registros duplicados.
+- Cabeçalhos HTTP com Helmet e limitação de requisições por IP.
+- CORS restrito às origens configuradas do frontend.
+- Tratamento centralizado de erros e arquivos sensíveis fora do controle de versão.
+
+Essas medidas compõem a implementação atual, sem equivaler a uma auditoria formal de segurança.
 
 ## Logs
 
-O projeto utiliza Morgan para registrar requisições e respostas HTTP.
+O servidor usa Morgan para registrar atividades em:
 
-Os registros são organizados em dois arquivos:
+- `request.log` — requisições HTTP.
+- `error.log` — requisições que resultaram em erros HTTP.
 
-- `request.log`: histórico de requisições e respostas.
-- `error.log`: requisições que resultaram em códigos HTTP de erro.
-
-Os arquivos `.log` são ignorados pelo Git.
+Os arquivos de log são ignorados pelo Git.
 
 ## Deploy
 
-O backend está hospedado no Render, com banco de dados MongoDB Atlas.
+O backend é hospedado no **Render**, com o banco no **MongoDB Atlas**.
 
-A implantação utiliza:
+| Configuração | Valor |
+| --- | --- |
+| Branch de produção | `main` |
+| Instalação | `npm ci` |
+| Inicialização | `npm start` |
+| Variáveis necessárias | `MONGODB_URI`, `JWT_SECRET` e configuração do ambiente |
+| API pública | `https://cineroleta-api.onrender.com/api` |
 
-- Branch de desenvolvimento: `stage-backend-api`.
-- Comando de instalação: `npm ci`.
-- Comando de inicialização: `npm start`.
-- Variáveis de ambiente configuradas no Render.
-- Comunicação HTTPS.
-- Acesso ao MongoDB autorizado pela lista de IPs do Atlas.
+A configuração de CORS permite a comunicação com o domínio de produção e as origens de desenvolvimento/Preview explicitamente autorizadas. Novos domínios de Preview podem precisar ser adicionados à lista de origens permitidas.
 
-## Frontend
+## Decisões técnicas e aprendizados
 
-O frontend do Cineroleta foi desenvolvido com React e Vite e utiliza a API TMDB para pesquisa e descoberta de filmes.
+- **Separação de responsabilidades:** frontend e backend independentes, integrados via API REST.
+- **Autenticação entre serviços:** uso de JWT em requisições autenticadas da interface React para o Express.
+- **Modelagem dos favoritos:** associação dos documentos ao usuário e diferenciação entre `_id` do MongoDB e `tmdbId` da TMDB.
+- **Tratamento consistente de erros:** validações, classes de erros HTTP e middleware centralizado.
+- **Deploy full-stack:** configuração de variáveis de ambiente, conexão ao Atlas e comunicação entre domínios com CORS.
 
-**Repositório:** https://github.com/recastig/cineroleta-frontend
+## Projeto e créditos
 
-A integração entre frontend e backend, incluindo autenticação, sessão de usuário e favoritos na interface, será realizada na Fase 3 do projeto.
+O Cineroleta foi desenvolvido como projeto de formação em Desenvolvimento Web da **TripleTen** e integra o portfólio de desenvolvimento web e design de interfaces.
 
-## Desenvolvimento
+- **[Aplicação web](https://cineroleta-xi.vercel.app)**
+- **[Frontend no GitHub](https://github.com/recastig/cineroleta-frontend)**
+- **[TMDB](https://www.themoviedb.org/)** — fonte dos dados cinematográficos utilizados pelo frontend.
 
-Projeto desenvolvido como parte da formação em Desenvolvimento Web da TripleTen.
-
-O Cineroleta utiliza repositórios independentes para frontend e backend, permitindo desenvolvimento, versionamento e deploy separados.
+> Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 
 ## Licença
 
-Projeto desenvolvido para fins educacionais e de portfólio.
+Projeto desenvolvido para fins educacionais e de portfólio. Este README não estabelece, por si só, uma licença de reutilização; consulte um eventual arquivo `LICENSE` no repositório.
